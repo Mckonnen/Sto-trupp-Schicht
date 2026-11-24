@@ -1,12 +1,16 @@
 // Service Worker: speichert die Website beim ersten Aufruf, danach läuft sie ohne Netz.
-// Seiten (HTML) werden mit Netz immer frisch geladen, ohne Netz aus dem Speicher.
-// Bei jeder Änderung die Version erhöhen (v3 -> v4 -> ...).
-const VERSION = 'v3';
+// Bei jeder Änderung an index.html die Version erhöhen (v4 -> v5 -> ...).
+const VERSION = 'v4';
 const CACHE = 'kesselklang-' + VERSION;
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CORE = ['./', './index.html'];                                            // Pflicht: ohne diese Dateien kein Offline-Betrieb
+const EXTRA = ['./manifest.webmanifest', './icon-192.png', './icon-512.png'];   // Optional: fehlen sie, läuft die Seite trotzdem
+const TIMEOUT = 3000; // Nach 3 Sekunden ohne Antwort aus dem Netz die gespeicherte Seite zeigen (schwaches Netz auf dem Gelände)
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));
+  event.waitUntil(caches.open(CACHE).then(async cache => {
+    await cache.addAll(CORE.map(f => new Request(f, { cache: 'reload' })));
+    await Promise.allSettled(EXTRA.map(f => cache.add(new Request(f, { cache: 'reload' }))));
+  }));
   self.skipWaiting();
 });
 
@@ -18,20 +22,25 @@ self.addEventListener('activate', event => {
   );
 });
 
+function cachedPage() { return caches.match('./index.html', { ignoreSearch: true }); }
+
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   const isPage = req.mode === 'navigate' || req.destination === 'document';
   if (isPage) {
-    // Netz zuerst: mit Internet immer die aktuelle Version, ohne Internet die gespeicherte.
-    event.respondWith(
+    // Netz zuerst (immer aktuell), aber höchstens 3 Sekunden warten; ohne Netz die gespeicherte Seite.
+    event.respondWith(new Promise(resolve => {
+      let done = false;
+      const finish = res => { if (!done && res) { done = true; resolve(res); } };
+      const timer = setTimeout(() => cachedPage().then(finish), TIMEOUT);
       fetch(req, { cache: 'no-store' }).then(res => {
         if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); }
-        return res;
-      }).catch(() => caches.match('./index.html'))
-    );
+        clearTimeout(timer); finish(res);
+      }).catch(() => cachedPage().then(hit => { clearTimeout(timer); finish(hit || Response.error()); }));
+    }));
     return;
   }
-  // Icons und Manifest: Speicher zuerst.
+  // Icons und Manifest: Speicher zuerst, sonst Netz.
   event.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req)));
 });

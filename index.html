@@ -478,7 +478,8 @@ function technikHTML(){
   const d=device(),r=UI.check;
   const row=(ok,t,s)=>`<li><span class="s ${ok==null?'wait':ok?'ok':'bad'}">${ok==null?'…':ok?'✓':'✗'}</span><span><b>${t}</b><span class="small muted">${s}</span></span></li>`;
   const filesOk=r&&r.files.length?r.files.filter(f=>f[1]).length:0;
-  const allOk=r&&r.ctrl&&r.cache&&filesOk===OFFLINE_FILES.length;
+  const coreOk=r&&r.files.slice(0,2).every(f=>f[1]);
+  const allOk=r&&r.ctrl&&r.cache&&coreOk;
   return `<div class="phead"><p class="eyebrow">Für den Offline-Test im Sprint</p><h1>Technik-Check</h1><p class="muted">Diese Seite zeigt, ob die Website auf diesem Gerät für den Flugmodus gespeichert ist.</p></div>
   <div class="infos">
    <article class="card"><div class="row"><h2>Ergebnis</h2>${r?(allOk?'<span class="pill ok">Offline bereit</span>':'<span class="pill bad">Noch nicht offline bereit</span>'):'<span class="pill">Prüfe…</span>'}</div>
@@ -487,7 +488,7 @@ function technikHTML(){
      ${row(r?r.secure:null,'Sichere Verbindung (HTTPS)',r?(r.secure?'Voraussetzung für den Offline-Speicher erfüllt':'Nur über die GitHub-Pages-Adresse möglich, nicht als lokale Datei'):'')}
      ${row(r?r.sw:null,'Browser unterstützt Offline-Speicher',r?(r.sw?'Service Worker verfügbar':'Dieser Browser kann die Seite nicht offline speichern'):'')}
      ${row(r?r.ctrl:null,'Service Worker aktiv',r?(r.ctrl?'Die Seite wird aus dem Offline-Speicher geladen':'Seite einmal neu laden, dann erneut prüfen'):'')}
-     ${row(r?!!r.cache&&filesOk===OFFLINE_FILES.length:null,'Dateien gespeichert',r?(r.cache?`${filesOk} von ${OFFLINE_FILES.length} Dateien · Version ${r.cache.replace('kesselklang-','')}`:'Noch nichts gespeichert'):'')}
+     ${row(r?!!r.cache&&coreOk:null,'Website gespeichert',r?(r.cache?`${filesOk} von ${OFFLINE_FILES.length} Dateien · Version ${r.cache.replace('kesselklang-','')}${coreOk&&filesOk<OFFLINE_FILES.length?' · fehlende Icons stören den Offline-Betrieb nicht':''}`:'Noch nichts gespeichert'):'')}
      ${row(true,'Internet',r?(r.online?'verbunden':'keine Verbindung (Flugmodus oder kein Netz)'):'')}
     </ul><p class="small muted">Geprüft um ${r?r.time:'–'} Uhr</p><p><button class="btn sm" data-act="recheck">Erneut prüfen</button></p></article>
    <article class="card"><h2>So läuft der Offline-Test</h2><ol class="steps">
