@@ -23,12 +23,15 @@
 | P6 | Standort setzen | „Ich stehe bei … Zeltbühne“, Entfernungen ändern sich |
 | P7 | Ort antippen | Karte mit Infos, Entfernung, Gehzeit |
 | P8 | Demozeit ändern | „Was läuft gerade?“ passt zur gewählten Uhrzeit, frühere Acts zeigen „Vorbei“ |
-| P9 | Button „Erste Hilfe“ oben | Plan öffnet sich mit Weg zur nächsten Station |
+| P9 | Button „Notfall“ oben | Fenster mit 112, nächster Erste-Hilfe-Station und Weg dorthin |
 | P10 | Act antippen | Mini-Karte mit Weg über die Gehwege und Entfernung |
+| P11 | Treffpunkt setzen und „Link teilen“ | Link wird geteilt bzw. kopiert; geöffnet zeigt er den Treffpunkt mit Weg |
+| P12 | „Kompass an“ im Plan, Handy drehen | Pfeil am eigenen Standort dreht sich mit |
+| P13 | Essensstand im Plan antippen | Speisekarte mit Preisen |
 
 ## Ergebnisse
 
-| Gerät | System | Browser | Getestet von | Datum | P1–P10 bestanden | Auffälligkeiten |
+| Gerät | System | Browser | Getestet von | Datum | P1–P13 bestanden | Auffälligkeiten |
 | --- | --- | --- | --- | --- | --- | --- |
 | Handy 1 | Android | Chrome |  |  |  |  |
 | Handy 2 | iOS | Safari |  |  |  |  |

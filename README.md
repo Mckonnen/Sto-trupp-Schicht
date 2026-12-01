@@ -39,6 +39,22 @@ Das Festival, das Gelände und alle Acts sind frei erfunden.
 | 3d | Erste Hilfe 24/7, immer zur nächsten Station | 3 Stationen, alle 24/7; roter Button „Erste Hilfe“ auf jeder Seite zeigt sofort den Weg zur nächsten |
 | 4 | Wechsel Programm ↔ Plan kostet Klicks | Act antippen zeigt Mini-Karte mit Weg und Entfernung direkt im Programm; Bühne im Plan zeigt ihr Tagesprogramm |
 
+## Nutzerfeedback aus dem Review (Version v6)
+
+| Feedback | Umsetzung |
+| --- | --- |
+| Facts im Kopfbereich anklicken | „2 Tage“ › Infos, „3 Bühnen“ und „20 Acts“ › Programm, „19 Orte“ › Plan |
+| Kacheln „Was läuft gerade?“ anklicken | Ganze Kachel öffnet den laufenden Act mit Mini-Karte, in der Pause die Bühne im Plan |
+| Kein Zurück-Button | „← Zurück“ oben auf jeder Unterseite |
+| Aktueller Act im Plan zu wenig präsent | Bühnenkarte zeigt oben groß „Jetzt auf der Bühne“ und „Danach“ |
+| Welches Essen an welchem Stand (+ Kosten) | Speise- und Getränkekarten mit Preisen, „ab …“-Preis in „Alle Orte“ |
+| Navigationspfeil für die Blickrichtung | „Kompass an“ im Plan: Pfeil am eigenen Standort dreht sich mit dem Handy (offline, iPhone fragt nach Erlaubnis) |
+| Treffpunkt mit Freunden | Treffpunkt im Plan setzen, Uhrzeit wählen, Link teilen; der Link funktioniert auch offline, wenn die Seite gespeichert ist |
+| Notfall-Button | Roter Button „Notfall“: 112 anrufen, Weg zur nächsten Erste-Hilfe-Station, was man am Telefon sagt |
+| Zu bunt | Einheitlich dunkle Symbole; Farbe nur für „Läuft gerade“ (gelb), Auswahl (violett) und Notfall (rot) |
+
+Nicht umgesetzt, als Ideen fürs Product Backlog: Meshtastic (Funk ohne Handynetz), Bezahlsystem mit Guthaben, Rankinglisten und Badges, Live-Standort mit Freunden. Alle brauchen eigene Hardware, einen Server oder dauerhaft Netz.
+
 ## Dateien
 
 | Datei | Zweck | Ins Repository? |
@@ -56,7 +72,7 @@ Das Festival, das Gelände und alle Acts sind frei erfunden.
 2. Nach 1–2 Minuten ist die neue Version online.
 3. Auf Handys, die die alte Version gespeichert haben, erscheint beim nächsten Öffnen mit Netz „Neue Version verfügbar“ › „Neu laden“.
 
-Bei jeder späteren Änderung an `index.html` in `sw.js` die Zeile `const VERSION = 'v5';` hochzählen (`v6`, `v7`, …). Mit Netz lädt die Seite immer die neueste Version, die Versionsnummer sorgt dafür, dass auch der Offline-Speicher erneuert wird.
+Bei jeder späteren Änderung an `index.html` in `sw.js` die Zeile `const VERSION = 'v6';` hochzählen (`v7`, `v8`, …). Mit Netz lädt die Seite immer die neueste Version, die Versionsnummer sorgt dafür, dass auch der Offline-Speicher erneuert wird.
 
 ## Daten ändern
 

@@ -1,6 +1,6 @@
 # Prüfung des Increments gegen Acceptance Criteria und Definition of Done (Sprint Backlog Nr. 8)
 
-Stand: 01.12.2026 · Version v5 · Website: https://mckonnen.github.io/Sto-trupp-Schicht/
+Stand: 01.12.2026 · Version v6 · Website: https://mckonnen.github.io/Sto-trupp-Schicht/
 
 „Erfüllt“ bedeutet: beim Bauen im Browser geprüft (Desktop 1280 px, Handy 375 px, Neuladen ohne Netz).
 Punkte, die nur das Team selbst prüfen kann, sind als „offen (Team)“ markiert.
