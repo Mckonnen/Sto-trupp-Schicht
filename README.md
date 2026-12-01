@@ -11,7 +11,7 @@ Das Festival, das Gelände und alle Acts sind frei erfunden.
 | --- | --- | --- |
 | Jetzt | `#start` | Was gerade auf jeder Bühne läuft, was danach kommt, nächste Toilette, Essen, Wasser, Erste Hilfe |
 | Programm | `#programm` | 20 Acts an 2 Tagen auf 3 Bühnen, Filter nach Tag und Bühne, Ansicht als Liste oder Zeitplan |
-| Geländeplan | `#plan` | Bühnen, Toiletten, Essen, Getränke, Wasser, Erste Hilfe, Filter nach Kategorie, Standort, Entfernungen |
+| Geländeplan | `#plan` | Bühnen, Toiletten, Essen, Getränke, Wasser, Erste Hilfe, Filter nach Kategorie, Standort, Weg über die Gehwege |
 | Infos | `#infos` | Termine, Bühnen, Hinweise, wie man die Seite offline nutzt |
 | Technik-Check | `#technik` | Prüft auf dem Gerät, ob die Seite offline gespeichert ist (für den Offline-Test) |
 
@@ -26,6 +26,18 @@ Das Festival, das Gelände und alle Acts sind frei erfunden.
 | 7 | Offline-Test auf 3 Handys | Vorlage in `Testprotokoll-Offline.md`, Hilfe über `#technik` |
 | 8 | Prüfung gegen Acceptance Criteria und DoD | `Pruefung-AC-DoD.md` |
 | 9 | Review vorbereiten | `Review-Vorbereitung.md` |
+
+## Sprint 2: Änderungen aus der Retrospektive (Version v5)
+
+| Nr | Punkt aus dem Sprint Backlog | Umsetzung |
+| --- | --- | --- |
+| 1 | Karte zeigt nur die Luftlinie | Wegenetz im Plan, Route und Entfernung folgen den Gehwegen (kürzester Weg) |
+| 2 | Wenig ansprechend, keine einheitliche Designsprache | Einheitliche Karten, Buttons, Chips und Ortszeilen, gleiche Kategorienfarben überall, neuer Kopfbereich, detaillierterer Plan |
+| 3a | Ortsangabe bzw. Anzahl nicht einheitlich (Jetzt/Geländeplan) | Gleiche Liste „In deiner Nähe“ auf beiden Seiten (5 Kategorien), überall 19 Orte, überall „m · Min. zu Fuß“ |
+| 3b | Acts vor der Demozeit als „Vorbei“ | Gilt jetzt auch für frühere Tage, in Liste, Zeitplan und Bühnenansicht |
+| 3c | Nächste Orte nach Entfernung sortieren | „In deiner Nähe“ und „Alle Orte“ sind nach Entfernung sortiert |
+| 3d | Erste Hilfe 24/7, immer zur nächsten Station | 3 Stationen, alle 24/7; roter Button „Erste Hilfe“ auf jeder Seite zeigt sofort den Weg zur nächsten |
+| 4 | Wechsel Programm ↔ Plan kostet Klicks | Act antippen zeigt Mini-Karte mit Weg und Entfernung direkt im Programm; Bühne im Plan zeigt ihr Tagesprogramm |
 
 ## Dateien
 
@@ -44,7 +56,7 @@ Das Festival, das Gelände und alle Acts sind frei erfunden.
 2. Nach 1–2 Minuten ist die neue Version online.
 3. Auf Handys, die die alte Version gespeichert haben, erscheint beim nächsten Öffnen mit Netz „Neue Version verfügbar“ › „Neu laden“.
 
-Bei jeder späteren Änderung an `index.html` in `sw.js` die Zeile `const VERSION = 'v2';` hochzählen (`v3`, `v4`, …), sonst zeigen die Handys weiter die alte gespeicherte Version.
+Bei jeder späteren Änderung an `index.html` in `sw.js` die Zeile `const VERSION = 'v5';` hochzählen (`v6`, `v7`, …). Mit Netz lädt die Seite immer die neueste Version, die Versionsnummer sorgt dafür, dass auch der Offline-Speicher erneuert wird.
 
 ## Daten ändern
 
