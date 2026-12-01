@@ -1,6 +1,6 @@
 // Service Worker: speichert die Website beim ersten Aufruf, danach läuft sie ohne Netz.
-// Bei jeder Änderung an index.html die Version erhöhen (v4 -> v5 -> ...).
-const VERSION = 'v4';
+// Bei jeder Änderung an index.html die Version erhöhen (v5 -> v6 -> ...).
+const VERSION = 'v5';
 const CACHE = 'kesselklang-' + VERSION;
 const CORE = ['./', './index.html'];                                            // Pflicht: ohne diese Dateien kein Offline-Betrieb
 const EXTRA = ['./manifest.webmanifest', './icon-192.png', './icon-512.png'];   // Optional: fehlen sie, läuft die Seite trotzdem
