@@ -1,0 +1,5 @@
+{
+  "_anleitung": "Wartezeiten in Minuten je Ort eintragen. Beispiele: beispiele/wartezeiten.json. Meldungen älter als 30 Minuten werden nicht angezeigt.",
+  "stand": "",
+  "wartezeiten": []
+}

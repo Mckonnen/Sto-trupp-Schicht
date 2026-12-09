@@ -1,6 +1,6 @@
 // Service Worker: speichert die Website beim ersten Aufruf, danach läuft sie ohne Netz.
-// Bei jeder Änderung an index.html die Version erhöhen (v6 -> v7 -> ...).
-const VERSION = 'v6';
+// Bei jeder Änderung an index.html die Version erhöhen (v7 -> v8 -> ...).
+const VERSION = 'v7';
 const CACHE = 'kesselklang-' + VERSION;
 const CORE = ['./', './index.html'];                                            // Pflicht: ohne diese Dateien kein Offline-Betrieb
 const EXTRA = ['./manifest.webmanifest', './icon-192.png', './icon-512.png'];   // Optional: fehlen sie, läuft die Seite trotzdem
@@ -26,7 +26,10 @@ function cachedPage() { return caches.match('./index.html', { ignoreSearch: true
 
 self.addEventListener('fetch', event => {
   const req = event.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin) return;
+  // Live-Daten (aenderungen.json, wartezeiten.json) nie aus dem Speicher: die Seite holt sie selbst frisch.
+  if (url.pathname.endsWith('.json')) return;
   const isPage = req.mode === 'navigate' || req.destination === 'document';
   if (isPage) {
     // Netz zuerst (immer aktuell), aber höchstens 3 Sekunden warten; ohne Netz die gespeicherte Seite.

@@ -272,6 +272,27 @@ ol.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
 .minimap svg{display:block;width:100%;height:100%}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:999px;font-size:14.5px;font-weight:700;display:flex;gap:10px;align-items:center;max-width:calc(100% - 32px);z-index:60;box-shadow:0 10px 30px -10px rgba(0,0,0,.5)}
 .toast button{border:0;background:var(--sun);color:var(--sun-ink);border-radius:999px;padding:5px 12px;font-weight:800}
+/* Live-Daten: Programmänderungen und Wartezeiten */
+.livebar{background:var(--surface);border-bottom:1px solid var(--line)}
+.livebar.new{background:var(--sun-soft);border-color:var(--sun-line)}
+.livebar .wrap{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding-block:10px}
+.livebar .ic{width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;flex:none}
+.livebar.new .ic{background:var(--sun-ink);color:var(--sun)}
+.livebar .txt{flex:1;min-width:0;font-size:14.5px;line-height:1.35}
+.livebar .txt b{display:block}
+.chg-old{text-decoration:line-through;opacity:.6;font-weight:600}
+.actc.cancelled,.tt-act.cancelled{opacity:.55}
+.actc.cancelled .aname,.tt-act.cancelled b{text-decoration:line-through}
+.chgbox{background:var(--sun-soft);border:1px solid var(--sun-line);border-radius:14px;padding:10px 14px;font-size:14.5px;display:flex;flex-direction:column;gap:4px}
+.chglist{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.chglist button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;border:0;border-bottom:1px solid var(--line);background:none;padding:11px 2px;text-align:left;font-size:14.5px}
+.chglist button:hover b{color:var(--accent)}
+.hinweis{background:var(--chip);border-radius:12px;padding:10px 12px;font-size:14.5px}
+.wline{display:block;margin-top:5px}
+.wpill{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:800;padding:2px 9px;border-radius:999px;background:var(--chip);color:var(--ink);white-space:nowrap}
+.wpill.ok{background:var(--ok-soft);color:var(--ok)}
+.wpill.bad{background:var(--bad-soft);color:var(--bad)}
+.wpill small{font-weight:600;opacity:.8}
 footer{border-top:1px solid var(--line);padding-block:24px calc(30px + env(safe-area-inset-bottom));font-size:13.5px;color:var(--muted)}
 footer .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
 </style>
@@ -287,6 +308,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-betw
     <a class="net" id="net" href="#technik" title="Technik-Check öffnen"><i></i><span>Prüfe…</span></a>
   </div>
 </header>
+<div id="liveBar"></div>
 <div id="heroSlot"></div>
 <main class="wrap" id="view"></main>
 <footer><div class="wrap"><span>Kesselklang Festival · Beispiel-Festival mit erfundenen Daten · Increment der Stoßtruppschicht</span><a href="#technik">Technik-Check (Offline-Test)</a></div></footer>
@@ -371,6 +393,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toMin=(s,start)=>{const [h,m]=s.split(':').map(Number);let v=h*60+m;if(h<6)v+=1440;if(start!=null&&v<=start)v+=1440;return v};
 ACTS.forEach((a,i)=>{a.id=i;a.s0=toMin(a.t);a.s1=toMin(a.e,a.s0)});
+const BASE=ACTS.map(a=>({...a}));   /* Originalprogramm, Änderungen werden darauf angewendet */
 const hhmm=v=>{v=((v%1440)+1440)%1440;return String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0')};
 const walk=m=>Math.max(1,Math.round(m/60));           // ca. 60 m pro Minute im Festivalgedränge
 const dur=v=>v<60?`${v} Min.`:`${Math.floor(v/60)} Std.${v%60?' '+(v%60)+' Min.':''}`;
@@ -411,10 +434,11 @@ const nearestAll=()=>NEAR_CATS.map(nearestOf).sort((a,b)=>a.m-b.m);
 const whereName=p=>{const l=LANDMARKS.map(x=>({...x,m:Math.hypot(x.x-p.x,x.y-p.y)})).sort((a,b)=>a.m-b.m)[0];return l.m<35?l.n:'Nähe '+l.n};
 
 /* Status relativ zur Demozeit: früherer Tag = vorbei, späterer Tag = kommt noch */
-function statusOf(a){if(a.d<S.simDay)return'past';if(a.d>S.simDay)return'future';if(S.simMin>=a.s1)return'past';if(S.simMin>=a.s0)return'running';return'future'}
-const runningOn=(d,k)=>ACTS.find(a=>a.d===d&&a.s===k&&S.simMin>=a.s0&&S.simMin<a.s1);
-const nextOn=(d,k)=>ACTS.filter(a=>a.d===d&&a.s===k&&a.s0>S.simMin).sort((a,b)=>a.s0-b.s0)[0];
+function statusOf(a){if(a.cancelled)return'cancelled';if(a.d<S.simDay)return'past';if(a.d>S.simDay)return'future';if(S.simMin>=a.s1)return'past';if(S.simMin>=a.s0)return'running';return'future'}
+const runningOn=(d,k)=>ACTS.find(a=>!a.cancelled&&a.d===d&&a.s===k&&S.simMin>=a.s0&&S.simMin<a.s1);
+const nextOn=(d,k)=>ACTS.filter(a=>!a.cancelled&&a.d===d&&a.s===k&&a.s0>S.simMin).sort((a,b)=>a.s0-b.s0)[0];
 function badge(a){const st=statusOf(a);
+  if(st==='cancelled')return'<span class="pill bad">Abgesagt</span>';
   if(st==='running')return'<span class="pill now live">Läuft gerade</span>';
   if(st==='past')return'<span class="pill">Vorbei</span>';
   if(a.d===S.simDay&&a.s0-S.simMin<=60)return`<span class="pill soon">in ${a.s0-S.simMin} Min.</span>`;
@@ -445,11 +469,115 @@ let UI={page:'start',placing:false,modal:null,check:null,navs:0,compass:false,he
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const PAGES=['start','programm','plan','infos','technik'];
 
+/* ===================== Live-Daten (Sprint 2): Programmänderungen und Wartezeiten =====================
+   Die Event-Agentur pflegt aenderungen.json und wartezeiten.json im GitHub-Repository.
+   Die Website holt beide Dateien, sobald das Handy Netz hat, und speichert den letzten Stand für offline. */
+const LIVE_KEY='kesselklang-live-v1',SEEN_KEY='kesselklang-seen-v1';
+let LIVE={changes:null,waits:null};
+try{LIVE={...LIVE,...JSON.parse(localStorage.getItem(LIVE_KEY)||'{}')}}catch(e){}
+const saveLive=()=>{try{localStorage.setItem(LIVE_KEY,JSON.stringify(LIVE))}catch(e){}};
+const norm=v=>String(v==null?'':v).trim().toLowerCase();
+const STAGE_BY_NAME=Object.fromEntries(Object.entries(STAGES).map(([k,v])=>[norm(v.name),k]));
+const TIME_RE=/^\d{1,2}:\d{2}$/;
+let CHG=[],UNKNOWN=[];
+function hinweise(){const d=LIVE.changes&&LIVE.changes.data;return d&&Array.isArray(d.hinweise)?d.hinweise.filter(x=>String(x||'').trim()):[]}
+function applyChanges(){
+  ACTS.forEach((a,i)=>{Object.keys(a).forEach(k=>delete a[k]);Object.assign(a,BASE[i])});
+  CHG=[];UNKNOWN=[];
+  const d=LIVE.changes&&LIVE.changes.data,list=d&&Array.isArray(d.aenderungen)?d.aenderungen:[];
+  for(const c of list){
+    if(!c||!c.act)continue;
+    const a=ACTS.find(x=>norm(x.n)===norm(c.act));if(!a){UNKNOWN.push(String(c.act));continue}
+    const old={t:a.t,e:a.e,s:a.s,d:a.d};
+    if(c.abgesagt===true||norm(c.abgesagt)==='ja')a.cancelled=true;
+    if(c.neuer_tag){const di=DAYS.findIndex(x=>norm(x)===norm(c.neuer_tag));if(di>=0)a.d=di}
+    if(c.neue_buehne){const k=STAGE_BY_NAME[norm(c.neue_buehne)];if(k)a.s=k}
+    if(TIME_RE.test(c.neuer_beginn||'')){const len=a.s1-a.s0;a.t=c.neuer_beginn.padStart(5,'0');a.s0=toMin(a.t);a.s1=a.s0+len;a.e=hhmm(a.s1)}
+    if(TIME_RE.test(c.neues_ende||'')){a.e=c.neues_ende.padStart(5,'0');a.s1=toMin(a.e,a.s0)}
+    a.chg={old,hinweis:String(c.hinweis||'').trim()};CHG.push(a);
+  }
+}
+function chgText(a){
+  if(!a.chg)return'';const o=a.chg.old,p=[];
+  if(a.cancelled)p.push('Abgesagt');
+  if(o.d!==a.d)p.push(`${DAYS[o.d]} → ${DAYS[a.d]}`);
+  if(o.t!==a.t||o.e!==a.e)p.push(`<span class="chg-old">${o.t}–${o.e}</span> → <b>${a.t}–${a.e} Uhr</b>`);
+  if(o.s!==a.s)p.push(`<span class="chg-old">${STAGES[o.s].name}</span> → <b>${STAGES[a.s].name}</b>`);
+  return p.join(' · ')||'Hinweis der Veranstalter';
+}
+const chgPill=a=>a.chg&&!a.cancelled?'<span class="pill soon">Geändert</span>':'';
+const changeSig=()=>JSON.stringify([LIVE.changes&&LIVE.changes.data&&LIVE.changes.data.aenderungen||[],hinweise()]);
+const liveCount=()=>CHG.length+hinweise().length;
+function seenSig(){try{return localStorage.getItem(SEEN_KEY)||''}catch(e){return''}}
+function markSeen(){try{localStorage.setItem(SEEN_KEY,changeSig())}catch(e){}renderBanner()}
+function fmtStamp(src){
+  if(!src)return'unbekannt';
+  const d=src.data||{},txt=String(d.aktualisiert||d.stand||'').trim();if(txt)return txt;
+  const ts=src.modified||src.loadedAt;if(!ts)return'unbekannt';
+  const dt=new Date(ts),today=new Date().toDateString()===dt.toDateString();
+  return (today?'':dt.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+', ')+dt.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr';
+}
+function entryTime(hm){if(!TIME_RE.test(hm||''))return null;const [h,m]=hm.split(':').map(Number);const d=new Date();d.setHours(h,m,0,0);let t=d.getTime();if(t>Date.now()+5*60000)t-=86400000;return t}
+const WAIT_MAX_AGE=30;   /* Minuten: ältere Meldungen werden nicht mehr angezeigt */
+function waitFor(p){
+  const src=LIVE.waits,w=src&&src.data;if(!w||!Array.isArray(w.wartezeiten)||!p)return null;
+  const e=w.wartezeiten.find(x=>x&&norm(x.ort)===norm(p.n));if(!e)return null;
+  const min=Number(e.minuten);if(!isFinite(min)||min<0)return null;
+  const ts=entryTime(e.zeit)||entryTime(w.stand)||src.modified||src.loadedAt;
+  const age=Math.max(0,Math.round((Date.now()-ts)/60000));
+  return {min:Math.round(min),age,stale:age>WAIT_MAX_AGE};
+}
+const CLOCK='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+function waitPill(p){const w=waitFor(p);if(!w||w.stale)return'';
+  const cls=w.min<5?'ok':w.min>=15?'bad':'';
+  return `<span class="wpill ${cls}">${CLOCK}${w.min} Min. Wartezeit <small>· ${w.age<1?'gerade gemeldet':`vor ${w.age} Min.`}</small></span>`}
+function freshWaits(){return allPois().map(p=>({...p,w:waitFor(p)})).filter(p=>p.w&&!p.w.stale)}
+function staleWaitAge(){const all=allPois().map(waitFor).filter(Boolean);if(!all.length||all.some(w=>!w.stale))return null;return Math.min(...all.map(w=>w.age))}
+async function loadFile(name){
+  const r=await fetch(`${name}?t=${Date.now()}`,{cache:'no-store'});
+  if(r.status===404)throw new Error('Datei nicht im Repository gefunden');
+  if(!r.ok)throw new Error('Fehler beim Laden (HTTP '+r.status+')');
+  const txt=await r.text();let data;
+  try{data=JSON.parse(txt)}catch(e){throw new Error('Datei fehlerhaft: Bitte Kommas und Anführungszeichen prüfen')}
+  return {data,loadedAt:Date.now(),modified:Date.parse(r.headers.get('last-modified')||'')||null,error:null};
+}
+let liveBusy=false;
+async function refreshLive(reason){
+  if(liveBusy||!navigator.onLine||location.protocol==='file:')return;liveBusy=true;
+  const before=changeSig();
+  for(const [k,f] of [['changes','aenderungen.json'],['waits','wartezeiten.json']]){
+    try{LIVE[k]=await loadFile(f)}catch(e){LIVE[k]={...(LIVE[k]||{}),error:e.message,triedAt:Date.now()}}
+  }
+  liveBusy=false;saveLive();applyChanges();
+  const changed=changeSig()!==before;
+  render(false);renderBanner();if(UI.modal)renderModal();
+  if((changed||reason==='start')&&liveCount()&&changeSig()!==seenSig())
+    toast(`Neu: ${[CHG.length?`${CHG.length} ${CHG.length===1?'Programmänderung':'Programmänderungen'}`:'',hinweise().length?`${hinweise().length} ${hinweise().length===1?'Hinweis':'Hinweise'}`:''].filter(Boolean).join(' · ')}`,{label:'Ansehen',fn:()=>A.changes()});
+  else if(reason==='manual')toast('Aktualisiert: '+fmtStamp(LIVE.changes));
+}
+function renderBanner(){
+  const el=$('#liveBar'),n=liveCount();
+  if(!n){el.innerHTML='';return}
+  const fresh=changeSig()!==seenSig(),h=hinweise();
+  const first=h.length?esc(h[0]):CHG.length?`${esc(CHG[0].n)}: ${CHG[0].cancelled?'abgesagt':'geändert'}`:'';
+  el.innerHTML=`<div class="livebar${fresh?' new':''}" role="status"><div class="wrap"><span class="ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg></span>
+    <span class="txt"><b>${fresh?'Neu: ':''}${CHG.length?`${CHG.length} ${CHG.length===1?'Programmänderung':'Programmänderungen'}`:''}${CHG.length&&h.length?' · ':''}${h.length?`${h.length} ${h.length===1?'Hinweis':'Hinweise'}`:''}</b>${first} <span class="muted small">· Stand ${esc(fmtStamp(LIVE.changes))}</span></span>
+    <button class="btn sm${fresh?' pri':''}" data-act="changes">Ansehen</button></div></div>`;
+}
+function queueHTML(){
+  const list=freshWaits().map(p=>({...p,m:distTo(p)})).map(p=>({...p,total:walk(p.m)+p.w.min})).sort((a,b)=>a.total-b.total).slice(0,5);
+  if(!list.length){const age=staleWaitAge();
+    return age==null?'':`<section class="sec"><div class="sec-h"><div><p class="eyebrow">Wartezeiten</p><h2>Wo ist es gerade kurz?</h2></div></div><p class="hinweis">Die letzten Wartezeiten sind ${age} Min. alt und werden deshalb nicht angezeigt. Sobald dein Handy Netz hat, kommen neue Meldungen.</p></section>`}
+  return `<section class="sec"><div class="sec-h"><div><p class="eyebrow">Weg + Wartezeit, kürzeste zuerst</p><h2>Wo ist es gerade kurz?</h2></div><span class="small muted">Meldungen vom Personal · Stand ${esc(fmtStamp(LIVE.waits))}</span></div>
+   <div class="places">${list.map(p=>`<button class="place" data-act="showPoi" data-v="${p.id}" aria-current="${S.sel===p.id}">${ico(p)}<span><span class="nm">${esc(p.n)}</span><span class="sub">${CATS[p.c].one} · ${p.m} m</span><span class="wline">${waitPill(p)}</span></span><span class="dist"><b>${p.total} Min.</b><small>${walk(p.m)} Weg + ${p.w.min} Warten</small></span></button>`).join('')}</div></section>`;
+}
+
 /* ===================== Gemeinsame Bausteine ===================== */
 function distHTML(m){return `<span class="dist"><b>${m} m</b><small>${walk(m)} Min. zu Fuß</small></span>`}
 function walkHTML(m){return `<span class="walk">${WALK}<span><b class="num">${m} m</b> · ${walk(m)} Min. zu Fuß</span></span>`}
 function placeRow(p,sub){const m=distTo(p);
-  return `<button class="place" data-act="showPoi" data-v="${p.id}" aria-current="${S.sel===p.id}">${ico(p)}<span><span class="nm">${esc(p.n)}</span><span class="sub">${sub}</span></span>${distHTML(m)}</button>`}
+  const wp=waitPill(p);
+  return `<button class="place" data-act="showPoi" data-v="${p.id}" aria-current="${S.sel===p.id}">${ico(p)}<span><span class="nm">${esc(p.n)}</span><span class="sub">${sub}</span>${wp?`<span class="wline">${wp}</span>`:''}</span>${distHTML(m)}</button>`}
 function whereHTML(withPlacing){
   return `<div class="card"><div class="where"><div class="lbl"><span class="you">${PIN}</span><div><span class="small muted">Dein Standort</span><b>${esc(whereName(S.pos))}</b></div></div>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="posSel" data-ch="pos" aria-label="Standort wählen"><option value="">Ich stehe bei …</option>${LANDMARKS.map((l,i)=>`<option value="${i}">${l.n}</option>`).join('')}</select>
@@ -492,7 +620,9 @@ function mapSVG(opts={}){
   for(const p of POIS){
     if(only?!only.includes(p.id):!show(p.c))continue;const isSel=sel===p.id;
     s+=`<g class="mk" data-poi="${p.id}" transform="translate(${p.x} ${p.y})"><circle r="18" fill="transparent"/>${isSel?`<circle class="pulse" r="13" fill="${CATS[p.c].color}" opacity=".5"/><circle r="17" fill="none" stroke="var(--ink)" stroke-width="3"/>`:''}
-      <circle r="12" fill="${CATS[p.c].color}" stroke="#fff" stroke-width="2.2"/>${GLYPH[p.c]}</g>`}
+      <circle r="12" fill="${CATS[p.c].color}" stroke="#fff" stroke-width="2.2"/>${GLYPH[p.c]}${(()=>{const w=waitFor(p);if(!w||w.stale)return'';
+        const bg=w.min<5?'var(--ok)':w.min>=15?'var(--bad)':'var(--ink)';
+        return `<rect x="9" y="-21" width="${w.min>=10?30:24}" height="14" rx="7" fill="${bg}" stroke="#fff" stroke-width="1.5"/><text x="${w.min>=10?24:21}" y="-11" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" font-family="Arial,sans-serif">${w.min}′</text>`})()}</g>`}
   if(S.meet&&(!only||only.includes('meet'))){const isSel=sel==='meet';
     s+=`<g class="mk" data-poi="meet" transform="translate(${S.meet.x} ${S.meet.y})"><circle r="18" fill="transparent"/>${isSel?'<circle r="17" fill="none" stroke="var(--ink)" stroke-width="3"/>':''}<circle r="12" fill="var(--c-meet)" stroke="#fff" stroke-width="2.2"/>${GLYPH.meet}
       <rect x="-30" y="15" width="60" height="16" rx="8" fill="var(--c-meet)"/><text y="26.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fff" font-family="Arial,sans-serif">Treff ${hhmm(S.meet.t)}</text></g>`}
@@ -537,7 +667,7 @@ function startHTML(){
       <span class="more">${run?'Details und Weg zum Act ›':'Bühne im Plan ansehen ›'}</span></div>
       <div class="foot">${walkHTML(m)}<button class="btn sm pri" data-act="showPoi" data-v="st${k}">Weg zeigen</button></div></article>`;
   }
-  h+=`</div></section>${whereHTML(false)}${nearHTML('In deiner Nähe')}
+  h+=`</div></section>${queueHTML()}${whereHTML(false)}${nearHTML('In deiner Nähe')}
     <div class="card note"><span class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"/></svg></span><p><b>Funktioniert ohne Netz.</b> Wenn oben „Offline bereit“ steht, ist die Website auf deinem Handy gespeichert. Programm und Plan laufen dann auch im Flugmodus. <a href="#technik">Technik-Check</a></p></div>`;
   return h;
 }
@@ -545,22 +675,23 @@ function startHTML(){
 /* ===================== Seite: Programm ===================== */
 function progHTML(){
   const view=S.view||(innerWidth>=780?'grid':'list');
-  const list=ACTS.filter(a=>a.d===S.day&&(S.stage==='all'||a.s===S.stage)).sort((a,b)=>a.s0-b.s0||a.s.localeCompare(b.s));
+  const list=ACTS.filter(a=>a.d===S.day&&(S.stage==='all'||a.s===S.stage)&&(!S.onlyChg||!CHG.length||a.chg)).sort((a,b)=>a.s0-b.s0||a.s.localeCompare(b.s));
   const past=list.filter(a=>statusOf(a)==='past').length;
   let h=`<div class="phead">${backBtn()}<p class="eyebrow">2 Tage · 3 Bühnen · ${ACTS.length} Acts</p><h1>Programm</h1><p class="lead">Tippe auf einen Act: Du siehst sofort, wo die Bühne liegt und wie weit du laufen musst, ohne den Plan öffnen zu müssen.</p></div>
    <div class="controls"><div class="seg" role="group" aria-label="Festivaltag">${DAYS.map((d,i)=>`<button data-act="day" data-v="${i}" aria-pressed="${S.day===i}">${d} <span class="small" style="opacity:.7">${DSHORT[i]}</span></button>`).join('')}</div>
    <div class="seg" role="group" aria-label="Ansicht"><button data-act="view" data-v="list" aria-pressed="${view==='list'}">Liste</button><button data-act="view" data-v="grid" aria-pressed="${view==='grid'}">Zeitplan</button></div></div>
    <div class="chips" role="group" aria-label="Bühne filtern"><button class="chip" data-act="stage" data-v="all" aria-pressed="${S.stage==='all'}">Alle Bühnen</button>
-   ${Object.entries(STAGES).map(([k,s])=>`<button class="chip" data-act="stage" data-v="${k}" aria-pressed="${S.stage===k}"><span class="dot" style="background:var(--st-${k})"></span>${s.name}</button>`).join('')}</div>
+   ${Object.entries(STAGES).map(([k,s])=>`<button class="chip" data-act="stage" data-v="${k}" aria-pressed="${S.stage===k}"><span class="dot" style="background:var(--st-${k})"></span>${s.name}</button>`).join('')}
+   ${CHG.length?`<button class="chip" data-act="onlyChg" aria-pressed="${!!S.onlyChg}">Nur Änderungen (${CHG.length})</button>`:''}</div>
    <p class="small muted">${list.length} ${list.length===1?'Act':'Acts'} am ${DAYS[S.day]}${S.stage!=='all'?' auf der '+STAGES[S.stage].name:''} · Demozeit ${DAYS[S.simDay]} ${hhmm(S.simMin)} Uhr${past?` · ${past} vorbei`:''}</p>`;
   return h+(view==='grid'?gridHTML(list):listHTML(list));
 }
 function listHTML(list){
   return `<div class="acts">${list.map(a=>{const st=statusOf(a),m=distTo(poiById('st'+a.s));
-    return `<button class="actc ${st==='running'?'running':''} ${st==='past'?'past':''}" data-act="openAct" data-v="${a.id}">
+    return `<button class="actc ${st==='running'?'running':''} ${st==='past'?'past':''} ${st==='cancelled'?'cancelled':''}" data-act="openAct" data-v="${a.id}">
       <span class="atime"><b>${a.t}</b>${a.e}</span>
-      <span><span class="aname">${esc(a.n)}</span><span class="ameta"><span class="dot" style="background:var(--st-${a.s})"></span>${STAGES[a.s].name} · ${esc(a.g)}</span></span>
-      <span class="aside-r">${badge(a)}<span class="dist"><b>${m} m</b></span></span></button>`}).join('')}</div>`;
+      <span><span class="aname">${esc(a.n)}</span><span class="ameta"><span class="dot" style="background:var(--st-${a.s})"></span>${STAGES[a.s].name} · ${esc(a.g)}</span>${a.chg?`<span class="ameta">${chgText(a)}</span>`:''}</span>
+      <span class="aside-r">${badge(a)}${chgPill(a)}<span class="dist"><b>${m} m</b></span></span></button>`}).join('')}${list.length?'':'<p class="muted">Keine Acts für diese Auswahl.</p>'}</div>`;
 }
 function gridHTML(list){
   const keys=S.stage==='all'?Object.keys(STAGES):[S.stage];
@@ -574,8 +705,8 @@ function gridHTML(list){
   for(const k of keys){
     h+=`<div class="tt-col">${nowY!=null?`<div class="tt-now" style="top:${nowY}px"></div>`:''}`;
     for(const a of list.filter(x=>x.s===k)){const st=statusOf(a);
-      h+=`<button class="tt-act ${st==='running'?'running':''} ${st==='past'?'past':''}" style="top:${(a.s0-t0)*ppm+2}px;height:${(a.s1-a.s0)*ppm-4}px;box-shadow:inset 4px 0 0 var(--st-${k})" data-act="openAct" data-v="${a.id}">
-        <small>${a.t}–${a.e}${st==='past'?' · vorbei':''}</small><b>${esc(a.n)}</b><span class="muted">${esc(a.g)}</span></button>`}
+      h+=`<button class="tt-act ${st==='running'?'running':''} ${st==='past'?'past':''} ${st==='cancelled'?'cancelled':''}" style="top:${(a.s0-t0)*ppm+2}px;height:${(a.s1-a.s0)*ppm-4}px;box-shadow:inset 4px 0 0 var(--st-${k})" data-act="openAct" data-v="${a.id}">
+        <small>${a.t}–${a.e}${st==='past'?' · vorbei':''}${st==='cancelled'?' · abgesagt':a.chg?' · geändert':''}</small><b>${esc(a.n)}</b><span class="muted">${esc(a.g)}</span></button>`}
     h+='</div>';
   }
   return h+`</div></div>${nowY!=null?'<p class="small muted">Die rote Linie zeigt die Demozeit.</p>':''}`;
@@ -599,7 +730,7 @@ function selCardHTML(){
   }
   if(p.c==='meet')return meetCardHTML(true);
   return `<article class="card" aria-live="polite"><div class="sel-head">${ico(p,48)}<div><p class="eyebrow">${CATS[p.c].one}</p><h2 style="font-size:22px">${esc(p.n)}</h2><p class="small muted">${esc(p.i)}</p></div></div>
-    ${top}<div class="where info-bar">${walkHTML(r.m)}
+    ${top}${(()=>{const w=waitFor(p);return w&&!w.stale?`<p>${waitPill(p)} <span class="small muted">· mit Weg ca. ${walk(r.m)+w.min} Min.</span></p>`:''})()}<div class="where info-bar">${walkHTML(r.m)}
     <span style="display:flex;gap:6px"><button class="btn sm${S.route?' pri':''}" data-act="route">${S.route?'Weg ausblenden':'Weg zeigen'}</button><button class="btn sm" data-act="unsel" aria-label="Auswahl schließen">×</button></span></div>${extra}</article>`;
 }
 function meetCardHTML(isSel){
@@ -620,7 +751,7 @@ function planHTML(){
    ${FCATS.map(c=>`<button class="chip" data-act="cat" data-v="${c}" aria-pressed="${S.cats.includes(c)}">${catIco(c,22)}${CATS[c].name}</button>`).join('')}</div>
   <div class="planlay"><div class="mapcol"><div class="mapwrap${UI.placing?' placing':''}" id="mapwrap">${mapSVG({id:'map',routePts})}</div>
     <div class="legend"><span><span class="dot" style="background:var(--accent)"></span>Du</span><span><i style="background:var(--accent)"></i>Dein Weg</span><span><i style="background:var(--map-path);box-shadow:0 0 0 1px var(--map-path-edge)"></i>Gehweg</span><button class="btn sm${UI.compass?' pri':''}" style="margin-left:auto" data-act="compass">${UI.compass?'Kompass aus':'Kompass an'}</button></div></div>
-  <div class="side">${whereHTML(true)}${selCardHTML()}${S.sel==='meet'?'':meetCardHTML(false)}${nearHTML('Am nächsten zu dir')}</div></div>
+  <div class="side">${whereHTML(true)}${selCardHTML()}${queueHTML()}${S.sel==='meet'?'':meetCardHTML(false)}${nearHTML('Am nächsten zu dir')}</div></div>
   <section class="sec"><div class="sec-h"><div><p class="eyebrow">Je Kategorie nach Entfernung sortiert</p><h2>Alle Orte</h2></div></div><div class="dir">${FCATS.filter(c=>!S.cats.length||S.cats.includes(c)).map(c=>{
     const items=allPois().filter(x=>x.c===c).map(x=>({...x,m:distTo(x)})).sort((a,b)=>a.m-b.m);
     return `<div><h3>${catIco(c,26)}${CATS[c].name} <span class="muted small">(${items.length})</span></h3><div class="places">${items.map(x=>placeRow(x,esc(x.i)+(x.menu?` · ab ${eur(Math.min(...x.menu.map(m=>m[1])))}`:''))).join('')}</div></div>`}).join('')}</div></section>`;
@@ -654,6 +785,11 @@ async function runCheck(){
     if(r.cache){const c=await caches.open(r.cache);for(const f of OFFLINE_FILES)r.files.push([f,!!(await c.match(f,{ignoreSearch:true}))])}}catch(e){}
   UI.check=r;if(UI.page==='technik')render(false);
 }
+function liveRow(row,title,src,okText){
+  if(!src)return row(null,title,'Noch nicht geladen. Wird geladen, sobald Netz da ist.');
+  if(src.error&&!src.data)return row(false,title,esc(src.error));
+  return row(!src.error,title,`${okText()} · Stand ${esc(fmtStamp(src))}${src.error?` · letzter Versuch: ${esc(src.error)}`:''}`);
+}
 function technikHTML(){
   const d=device(),r=UI.check;
   const row=(ok,t,s)=>`<li><span class="s ${ok==null?'wait':ok?'ok':'bad'}">${ok==null?'…':ok?'✓':'✗'}</span><span><b>${t}</b><span class="small muted">${s}</span></span></li>`;
@@ -670,7 +806,9 @@ function technikHTML(){
      ${row(r?r.ctrl:null,'Service Worker aktiv',r?(r.ctrl?'Die Seite wird aus dem Offline-Speicher geladen':'Seite einmal neu laden, dann erneut prüfen'):'')}
      ${row(r?!!r.cache&&coreOk:null,'Website gespeichert',r?(r.cache?`${filesOk} von ${OFFLINE_FILES.length} Dateien · Version ${r.cache.replace('kesselklang-','')}${coreOk&&filesOk<OFFLINE_FILES.length?' · fehlende Icons stören den Offline-Betrieb nicht':''}`:'Noch nichts gespeichert'):'')}
      ${row(true,'Internet',r?(r.online?'verbunden':'keine Verbindung (Flugmodus oder kein Netz)'):'')}
-    </ul><p class="small muted">Geprüft um ${r?r.time:'–'} Uhr</p><p><button class="btn sm" data-act="recheck">Erneut prüfen</button></p></article>
+     ${liveRow(row,'Programmänderungen (aenderungen.json)',LIVE.changes,()=>`${CHG.length} Änderungen, ${hinweise().length} Hinweise${UNKNOWN.length?` · unbekannte Acts: ${esc(UNKNOWN.join(', '))}`:''}`)}
+     ${liveRow(row,'Wartezeiten (wartezeiten.json)',LIVE.waits,()=>{const d=LIVE.waits.data,n=d&&Array.isArray(d.wartezeiten)?d.wartezeiten.length:0;return `${n} Meldungen, davon ${freshWaits().length} aktuell (höchstens ${WAIT_MAX_AGE} Min. alt)`})}
+    </ul><p><button class="btn sm" data-act="refreshLive">Live-Daten jetzt laden</button></p><p class="small muted">Geprüft um ${r?r.time:'–'} Uhr</p><p><button class="btn sm" data-act="recheck">Erneut prüfen</button></p></article>
    <article class="card"><h2>So läuft der Offline-Test</h2><ol class="steps">
      <li>Mit Internet die Website öffnen und warten, bis hier „Offline bereit“ steht.</li>
      <li>Flugmodus einschalten, WLAN und mobile Daten aus.</li>
@@ -696,10 +834,20 @@ function renderModal(){
       <p class="small muted">Ordner:innen in gelben Westen helfen sofort und rufen das Sanitätsteam per Funk. Alle ${allPois().filter(x=>x.c==='aid').length} Erste-Hilfe-Stationen sind rund um die Uhr besetzt.</p></div></div>`;
     m.hidden=false;m.querySelector('.x').focus();return;
   }
+  if(UI.modal.t==='changes'){
+    const h=hinweise();
+    m.innerHTML=`<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mT">
+     <div class="mtop"><div><p class="eyebrow">Stand ${esc(fmtStamp(LIVE.changes))}</p><h2 id="mT" style="font-size:28px;margin-top:4px">Programmänderungen</h2></div><button class="x" data-act="closeModal" aria-label="Schließen">×</button></div>
+     <div class="mbody">${h.map(x=>`<p class="hinweis">${esc(x)}</p>`).join('')}
+      ${CHG.length?`<div class="chglist">${CHG.map(a=>`<button data-act="openAct" data-v="${a.id}"><span><b>${esc(a.n)}</b> <span class="muted small">· ${DAYS[a.d]}, ${STAGES[a.s].name}</span></span><span>${chgText(a)}</span>${a.chg.hinweis?`<span class="small muted">${esc(a.chg.hinweis)}</span>`:''}</button>`).join('')}</div>`:''}
+      <p class="small muted">Änderungen kommen automatisch, sobald dein Handy Netz hat. Ohne Netz siehst du den zuletzt geladenen Stand.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${CHG.length?'<button class="btn pri" data-act="showChgProg">Im Programm zeigen</button>':''}<button class="btn" data-act="refreshLive">Jetzt aktualisieren</button></div></div></div>`;
+    m.hidden=false;m.querySelector('.x').focus();markSeen();return;
+  }
   const a=ACTS[UI.modal.id],p=poiById('st'+a.s),r=route(S.pos,p),b=badge(a);
   m.innerHTML=`<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mT">
     <div class="mtop"><div><p class="eyebrow">${STAGES[a.s].name} · ${DAYS[a.d]} ${a.t}–${a.e}</p><h2 id="mT" style="font-size:28px;margin-top:4px">${esc(a.n)}</h2><p class="muted">${esc(a.g)} · ${dur(a.s1-a.s0)}</p></div><button class="x" data-act="closeModal" aria-label="Schließen">×</button></div>
-    <div class="mbody">${b?`<p>${b}</p>`:''}<p>${esc(a.x)}</p>
+    <div class="mbody">${b?`<p>${b} ${chgPill(a)}</p>`:''}${a.chg?`<div class="chgbox"><b>Programmänderung</b><span>${chgText(a)}</span>${a.chg.hinweis?`<span class="small">${esc(a.chg.hinweis)}</span>`:''}</div>`:''}<p>${esc(a.x)}</p>
      <div class="minimap" title="Im Geländeplan öffnen">${mapSVG({id:'mini',vb:fitBox(r.pts),routePts:r.pts,onlyIds:[p.id],sel:p.id})}</div>
      <div class="info-bar">${walkHTML(r.m)} <span class="small muted">ab ${esc(whereName(S.pos))}</span></div>
      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="showPoi" data-v="${p.id}">Im Geländeplan öffnen</button><button class="btn" data-act="closeModal">Schließen</button></div></div></div>`;
@@ -741,6 +889,10 @@ const A={
     const fb=()=>{UI.shareUrl=url;render();const i=$('#shareUrl');if(i){i.focus();i.select()}};
     try{navigator.clipboard.writeText(text+' '+url).then(()=>toast('Link kopiert – jetzt in WhatsApp einfügen'),fb)}catch(e){fb()}},
   compass(){toggleCompass()},
+  changes(){$('#toast').hidden=true;UI.modal={t:'changes'};renderModal()},
+  refreshLive(){if(!navigator.onLine){toast('Kein Netz: Es bleibt der zuletzt geladene Stand');return}refreshLive('manual')},
+  onlyChg(){S.onlyChg=!S.onlyChg;render()},
+  showChgProg(){const a=CHG.find(x=>!x.cancelled)||CHG[0];S.onlyChg=true;if(a)S.day=a.d;S.stage='all';UI.modal=null;renderModal();go('programm')},
   closeModal(){UI.modal=null;renderModal()},
   showPoi(t){const p=poiById(t.dataset.v);S.sel=p.id;S.route=true;if(S.cats.length&&!S.cats.includes(p.c))S.cats=[];UI.modal=null;renderModal();
     if(UI.page==='plan'){render();if(innerWidth<920)$('#mapwrap').scrollIntoView({behavior:'smooth',block:'center'})}else go('plan')},
@@ -794,7 +946,7 @@ async function toggleCompass(){
   setTimeout(()=>{if(UI.compass&&UI.heading==null){stopCompass();render();toast('Kein Kompass gefunden. Bitte auf dem Handy ausprobieren.')}},3000);
 }
 function toast(msg,btn){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>${btn?`<button id="tb">${esc(btn.label)}</button>`:''}`;t.hidden=false;
-  if(btn)$('#tb').onclick=btn.fn;clearTimeout(toast.t);if(!btn)toast.t=setTimeout(()=>t.hidden=true,2800)}
+  if(btn)$('#tb').onclick=btn.fn;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,btn?8000:2800)}
 
 /* ===================== Offline (Service Worker) ===================== */
 let offlineReady=false;
@@ -811,7 +963,9 @@ if('serviceWorker' in navigator&&window.isSecureContext&&location.protocol!=='fi
   navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>setTimeout(checkReady,600)).catch(netStatus);
   navigator.serviceWorker.addEventListener('controllerchange',()=>{checkReady();if(had)toast('Neue Version verfügbar',{label:'Neu laden',fn:()=>location.reload()})});
 }
-addEventListener('online',netStatus);addEventListener('offline',()=>{netStatus();if(UI.page==='technik')runCheck()});
+addEventListener('online',()=>{netStatus();refreshLive('online')});
+setInterval(()=>{if(document.visibilityState==='visible')refreshLive('interval')},120000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){const l=LIVE.changes&&LIVE.changes.loadedAt||0;if(Date.now()-l>60000)refreshLive('visible')}});addEventListener('offline',()=>{netStatus();if(UI.page==='technik')runCheck()});
 addEventListener('hashchange',onHash);
 let rw;addEventListener('resize',()=>{clearTimeout(rw);rw=setTimeout(()=>{if(UI.page==='programm'&&!S.view)render()},200)});
 
@@ -822,7 +976,8 @@ let rw;addEventListener('resize',()=>{clearTimeout(rw);rw=setTimeout(()=>{if(UI.
   S.meet={x,y,t:(h<6?h+24:h)*60+mi};S.sel='meet';S.route=true;save();
   history.replaceState(null,'',location.pathname+'#plan');
   setTimeout(()=>toast(`Treffpunkt übernommen: ${whereName(S.meet)} um ${hhmm(S.meet.t)} Uhr`),300);})();
-onHash();netStatus();
+applyChanges();
+onHash();netStatus();renderBanner();refreshLive('start');
 </script>
 </body>
 </html>
