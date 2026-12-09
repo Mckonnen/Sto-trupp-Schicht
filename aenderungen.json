@@ -1,6 +1,12 @@
 {
   "_anleitung": "Programmänderungen und Hinweise hier eintragen. Beispiele: beispiele/aenderungen.json. Leere Listen = keine Änderungen.",
-  "aktualisiert": "",
-  "hinweise": [],
-  "aenderungen": []
+  "aktualisiert": "Samstag, 19:40 Uhr",
+  "hinweise": [
+    "Shuttlebus fährt heute ab 23 Uhr alle 10 Minuten."
+  ],
+  "aenderungen": [
+    { "act": "Neonwald", "neuer_beginn": "20:15", "hinweis": "Technische Verzögerung" },
+    { "act": "Wortwechsel", "abgesagt": true },
+    { "act": "Mondschein Quartett", "neue_buehne": "Zeltbühne" }
+  ]
 }
