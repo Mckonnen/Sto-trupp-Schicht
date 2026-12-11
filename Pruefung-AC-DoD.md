@@ -1,6 +1,6 @@
 # Prüfung des Increments gegen Acceptance Criteria und Definition of Done (Sprint Backlog Nr. 8)
 
-Stand: 01.12.2026 · Version v6 · Website: https://mckonnen.github.io/Sto-trupp-Schicht/
+Stand: 11.12.2026 · Version v8 · Website: https://mckonnen.github.io/Sto-trupp-Schicht/
 
 „Erfüllt“ bedeutet: beim Bauen im Browser geprüft (Desktop 1280 px, Handy 375 px, Neuladen ohne Netz).
 Punkte, die nur das Team selbst prüfen kann, sind als „offen (Team)“ markiert.
@@ -42,3 +42,21 @@ Punkte, die nur das Team selbst prüfen kann, sind als „offen (Team)“ markie
 - **Warum kein GPS?** Das Gelände ist erfunden, echte Koordinaten passen nicht. Der Standort wird im Plan gesetzt, Entfernungen werden aus dem Plan berechnet. Das funktioniert auch ohne Netz und ohne Ortungsdienste.
 - **Warum Demozeit?** Das Festival findet nicht wirklich statt. Mit der Demozeit zeigen wir, was zu einem bestimmten Zeitpunkt läuft.
 - **Was kommt in Sprint 2?** Laut Product Backlog Wartezeiten (PBI 3) und Programmänderungen (PBI 4). Beides braucht Live-Daten und damit Netz, deshalb zuerst die Offline-Grundlage.
+
+## Sprint Goal 2: Wartezeiten und Programmänderungen
+
+| Teil | Stand | Nachweis |
+| --- | --- | --- |
+| Programmänderungen kommen an, sobald das Handy Netz hat | erfüllt | `aenderungen.json`; Laden beim Öffnen, bei Netz-Rückkehr und alle 2 Minuten |
+| Änderungen bleiben ohne Netz sichtbar | erfüllt | letzter Stand gespeichert, mit Uhrzeit |
+| Besuchende sehen, wo die Schlange kurz ist | erfüllt mit Einschränkung | `wartezeiten.json`, gemeldet vom Personal, keine automatische Messung; Meldungen älter als 30 Min. werden ausgeblendet |
+| Fehlerhafte Datei legt die Website nicht lahm | erfüllt | letzter guter Stand bleibt, Technik-Check zeigt den Fehler |
+
+## Sicherheit (Top-Problem Nr. 2: Gedränge und Sicherheit)
+
+| Teil | Stand | Nachweis |
+| --- | --- | --- |
+| Notausgänge im Geländeplan | erfüllt | 6 Notausgänge mit Wegen, eigener Filter |
+| Sammelpunkte im Geländeplan | erfüllt | 3 Sammelpunkte A, B, C, eigener Filter |
+| Notfall-Fenster zeigt nächsten Notausgang und Sammelpunkt | erfüllt | mit Entfernung, Gehzeit und Weg im Plan |
+| Funktioniert ohne Netz | erfüllt | Teil von index.html, keine Live-Daten nötig |

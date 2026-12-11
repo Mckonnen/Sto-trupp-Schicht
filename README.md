@@ -55,6 +55,88 @@ Das Festival, das Gelände und alle Acts sind frei erfunden.
 
 Nicht umgesetzt, als Ideen fürs Product Backlog: Meshtastic (Funk ohne Handynetz), Bezahlsystem mit Guthaben, Rankinglisten und Badges, Live-Standort mit Freunden. Alle brauchen eigene Hardware, einen Server oder dauerhaft Netz.
 
+## Sicherheit: Notausgänge und Sammelpunkte (Version v8)
+
+Grundlage: Umfrage, Rang 2 der Probleme „Gedränge und Sicherheit“ (Ø 2,89).
+
+- **Geländeplan:** 6 Notausgänge am Zaun (grünes Tür-Symbol) mit eigenen Wegen und 3 Sammelpunkte A, B, C (grünes Quadrat, Beschriftung „SP A“ usw.). Beide sind als Filter wählbar und stehen unter „Alle Orte“ und „Am nächsten zu dir“.
+- **Notfall-Fenster:** neuer Abschnitt „Gedränge oder Räumung“ mit dem nächsten Notausgang und dem nächsten Sammelpunkt samt Weg, dazu vier kurze Verhaltensregeln.
+- **Karte eines Notausgangs:** nennt den zugehörigen Sammelpunkt.
+- **Infos:** Anzahl der Notausgänge und Sammelpunkte.
+
+Wie alles andere funktioniert das ohne Netz. Die Lage der Ausgänge ist fiktiv, bei einem echten Festival kämen sie aus dem Sicherheitskonzept des Veranstalters.
+
+## Sprint 2: Programmänderungen und Wartezeiten (Version v7)
+
+**Sprint Goal 2:** Besuchende sehen, wo die Schlange gerade kurz ist, und erfahren Programmänderungen, sobald ihr Handy wieder Netz hat.
+
+Die Event-Agentur pflegt zwei Dateien direkt im GitHub-Repository. Die Website holt sie beim Öffnen, alle 2 Minuten und sofort, wenn nach einem Funkloch wieder Netz da ist. Ohne Netz zeigt sie den zuletzt geladenen Stand mit Uhrzeit.
+
+| Datei | Inhalt | Wirkung auf der Website |
+| --- | --- | --- |
+| `aenderungen.json` | verschobene, verlegte oder abgesagte Acts, allgemeine Hinweise | Hinweisbalken oben, Meldung „Neu: …“, geänderte Zeiten und Bühnen in Programm, „Was läuft gerade?“ und Mini-Karte |
+| `wartezeiten.json` | Wartezeit in Minuten je Toilette, Essens- oder Getränkestand | „Wo ist es gerade kurz?“ (Weg + Wartezeit), Wartezeit-Etiketten im Plan und in den Listen |
+
+Solange beide Dateien leere Listen enthalten, sieht die Website genauso aus wie vorher. Fertige Beispiele liegen im Ordner `beispiele/`.
+
+### Programmänderung eintragen (auf github.com)
+
+1. Im Repository `aenderungen.json` öffnen, auf das Stift-Symbol („Edit this file“) klicken.
+2. Einträge ergänzen und unten „Commit changes“ klicken. Nach ca. 1–2 Minuten ist die Änderung online.
+
+```json
+{
+  "aktualisiert": "Samstag, 19:40 Uhr",
+  "hinweise": ["Shuttlebus zum Bahnhof fährt heute ab 23 Uhr alle 10 Minuten."],
+  "aenderungen": [
+    { "act": "Neonwald", "neuer_beginn": "20:15", "hinweis": "Technische Verzögerung" },
+    { "act": "Wortwechsel", "abgesagt": true, "hinweis": "Krankheitsbedingt" },
+    { "act": "Mondschein Quartett", "neue_buehne": "Zeltbühne", "hinweis": "Wegen Regen ins Zelt verlegt" }
+  ]
+}
+```
+
+| Feld | Bedeutung | Pflicht |
+| --- | --- | --- |
+| `act` | Name genau wie im Programm | ja |
+| `neuer_beginn` | neue Startzeit, z. B. `"20:15"` (Dauer bleibt gleich) | nein |
+| `neues_ende` | neue Endzeit | nein |
+| `neue_buehne` | `"Hauptbühne"`, `"Zeltbühne"` oder `"Waldbühne"` | nein |
+| `neuer_tag` | `"Freitag"` oder `"Samstag"` | nein |
+| `abgesagt` | `true` | nein |
+| `hinweis` | kurzer Grund, wird angezeigt | nein |
+| `aktualisiert` | Text für „Stand …“; leer = Zeitpunkt der Veröffentlichung | nein |
+
+### Wartezeiten eintragen
+
+```json
+{
+  "stand": "",
+  "wartezeiten": [
+    { "ort": "WC Mitte", "minuten": 12 },
+    { "ort": "Food Court", "minuten": 15, "zeit": "21:05" }
+  ]
+}
+```
+
+- `ort` = Name genau wie im Geländeplan, `minuten` = geschätzte Wartezeit.
+- Ohne `zeit` gilt der Zeitpunkt, zu dem GitHub die Datei veröffentlicht hat.
+- Meldungen, die älter als 30 Minuten sind, werden ausgeblendet. Veraltete Wartezeiten wären irreführender als keine.
+- Farben: unter 5 Min. grün, ab 15 Min. rot.
+
+### Wichtig zu wissen
+
+- **Tippfehler im JSON** (fehlendes Komma, Anführungszeichen): Die Website ignoriert die kaputte Datei und zeigt weiter den letzten guten Stand. Der Technik-Check zeigt dann „Datei fehlerhaft“. Zum Prüfen eignet sich z. B. jsonlint.com.
+- **Unbekannte Namen** (Act oder Ort falsch geschrieben) werden übersprungen und im Technik-Check aufgelistet.
+- **Grenzen, offen benennen:** Wartezeiten sind Meldungen des Personals, keine Live-Messung. Echte Messung bräuchte Sensoren oder Kassendaten und einen Server. Ohne Netz gibt es keine neuen Daten, nur den letzten Stand.
+
+### Demo im Review
+
+1. Vorher: Website auf den Test-Handys öffnen („Offline bereit“), dann Flugmodus an.
+2. Ein paar Minuten vorher: Inhalt von `beispiele/aenderungen.json` und `beispiele/wartezeiten.json` in die echten Dateien kopieren und committen.
+3. In der Demo: Flugmodus aus. Innerhalb weniger Sekunden erscheinen „Neu: 3 Programmänderungen · 1 Hinweis“ und die Wartezeiten.
+4. Danach wieder leere Listen eintragen, damit die Website im Normalzustand ist.
+
 ## Dateien
 
 | Datei | Zweck | Ins Repository? |
@@ -63,6 +145,8 @@ Nicht umgesetzt, als Ideen fürs Product Backlog: Meshtastic (Funk ohne Handynet
 | `sw.js` | Service Worker für den Offline-Betrieb | ja |
 | `manifest.webmanifest` | Name und Icon für „Zum Home-Bildschirm“ | ja |
 | `icon-192.png`, `icon-512.png` | Icons | ja |
+| `aenderungen.json`, `wartezeiten.json` | Live-Daten der Event-Agentur (leer = keine Änderungen) | ja |
+| `beispiele/` | Beispielinhalte für die Demo | optional |
 | `README.md` | Diese Beschreibung | ja |
 | `*.md` (Test, Prüfung, Review) | Unterlagen für den Sprint | optional |
 
@@ -72,7 +156,7 @@ Nicht umgesetzt, als Ideen fürs Product Backlog: Meshtastic (Funk ohne Handynet
 2. Nach 1–2 Minuten ist die neue Version online.
 3. Auf Handys, die die alte Version gespeichert haben, erscheint beim nächsten Öffnen mit Netz „Neue Version verfügbar“ › „Neu laden“.
 
-Bei jeder späteren Änderung an `index.html` in `sw.js` die Zeile `const VERSION = 'v6';` hochzählen (`v7`, `v8`, …). Mit Netz lädt die Seite immer die neueste Version, die Versionsnummer sorgt dafür, dass auch der Offline-Speicher erneuert wird.
+Bei jeder späteren Änderung an `index.html` in `sw.js` die Zeile `const VERSION = 'v8';` hochzählen (`v9`, `v10`, …). Mit Netz lädt die Seite immer die neueste Version, die Versionsnummer sorgt dafür, dass auch der Offline-Speicher erneuert wird.
 
 ## Daten ändern
 

@@ -28,10 +28,15 @@
 | P11 | Treffpunkt setzen und „Link teilen“ | Link wird geteilt bzw. kopiert; geöffnet zeigt er den Treffpunkt mit Weg |
 | P12 | „Kompass an“ im Plan, Handy drehen | Pfeil am eigenen Standort dreht sich mit |
 | P13 | Essensstand im Plan antippen | Speisekarte mit Preisen |
+| P14 | Beispiel-Änderungen auf GitHub eintragen, am Handy Flugmodus aus | Meldung „Neu: 3 Programmänderungen“, Neonwald 20:15, Wortwechsel abgesagt |
+| P15 | Danach wieder Flugmodus an, Seite neu öffnen | Änderungen bleiben sichtbar, mit „Stand …“ |
+| P16 | Beispiel-Wartezeiten eintragen | „Wo ist es gerade kurz?“ und Etiketten im Plan; nach 30 Min. ohne neue Meldung ausgeblendet |
+| P17 | Im Flugmodus auf „Notfall“ tippen | Nächster Notausgang und nächster Sammelpunkt mit Entfernung; „Weg zeigen“ führt im Plan dorthin |
+| P18 | Im Plan Filter „Notausgänge“ und „Sammelpunkte“ | 6 Notausgänge am Zaun und 3 Sammelpunkte sichtbar |
 
 ## Ergebnisse
 
-| Gerät | System | Browser | Getestet von | Datum | P1–P13 bestanden | Auffälligkeiten |
+| Gerät | System | Browser | Getestet von | Datum | P1–P18 bestanden | Auffälligkeiten |
 | --- | --- | --- | --- | --- | --- | --- |
 | Handy 1 | Android | Chrome |  |  |  |  |
 | Handy 2 | iOS | Safari |  |  |  |  |
